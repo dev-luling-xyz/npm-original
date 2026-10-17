@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>npm-original — which package is the original?</title>
+  <meta name="description" content="Among same or near-name npm packages (including scoped forks), flag the likely original vs forks vs independent same-name projects. Agent JSON via ?q=&amp;format=json." />
+  <meta name="robots" content="index,follow" />
+  <link rel="canonical" href="https://dev.luling.xyz/npm-original/" />
+  <link rel="alternate" type="application/json" href="agents.json" title="agents.json" />
+  <link rel="alternate" type="text/plain" href="llms.txt" title="llms.txt" />
+  <script src="/analytics.js"></script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f5f1;
+      --fg: #1a1a1a;
+      --muted: #5c5c5c;
+      --border: #d8d5cc;
+      --link: #0b57d0;
+      --link-visited: #5b3cc4;
+      --code-bg: #ebe8e0;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121212;
+        --fg: #e8e6e1;
+        --muted: #a3a09a;
+        --border: #2e2e2e;
+        --link: #8ab4f8;
+        --link-visited: #c58af9;
+        --code-bg: #1e1e1e;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 2.5rem 1.25rem 3rem;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: 15px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    main {
+      max-width: 44rem;
+      margin: 0 auto;
+    }
+    .site-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      margin: 0 0 1.5rem;
+    }
+    .site-header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--fg);
+    }
+    .site-header .top-nav {
+      margin: 0;
+      flex-shrink: 0;
+      font-size: 0.875rem;
+      color: var(--muted);
+      text-align: right;
+    }
+    .site-header .top-nav a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .site-header .top-nav a:hover { color: var(--link); text-decoration: underline; }
+    .site-header .top-nav .sep {
+      margin: 0 0.45rem;
+      color: var(--border);
+    }
+    p { margin: 0 0 1rem; color: var(--fg); }
+    p.meta, .hint {
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+    p.meta { margin: 0 0 1.25rem; }
+    a {
+      color: var(--link);
+      text-decoration: none;
+    }
+    a:hover { text-decoration: underline; }
+    a:visited { color: var(--link-visited); }
+    code {
+      background: var(--code-bg);
+      padding: 0.1em 0.35em;
+      border-radius: 3px;
+      font-size: 0.92em;
+    }
+    form.row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 0 0 1rem;
+      align-items: center;
+    }
+    input[type="text"] {
+      flex: 1 1 14rem;
+      min-width: 0;
+      padding: 0.45rem 0.55rem;
+      border: 1px solid var(--border);
+      border-radius: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font: inherit;
+    }
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--fg);
+    }
+    button {
+      padding: 0.45rem 0.85rem;
+      border: 1px solid var(--fg);
+      border-radius: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font: inherit;
+      cursor: pointer;
+    }
+    button:hover { background: var(--code-bg); }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    #status {
+      min-height: 1.4em;
+      margin: 0 0 1rem;
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+    #verdict {
+      margin: 0 0 1.25rem;
+      padding: 0.65rem 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9375rem;
+    }
+    #verdict[hidden] { display: none; }
+    table.results {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+      margin: 0 0 1.5rem;
+    }
+    table.results th,
+    table.results td {
+      text-align: left;
+      vertical-align: top;
+      padding: 0.55rem 0.4rem 0.55rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    table.results th {
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 0.8125rem;
+    }
+    table.results .cls {
+      white-space: nowrap;
+    }
+    table.results .cls-original { color: var(--fg); font-weight: 600; }
+    table.results .cls-fork { color: var(--muted); }
+    table.results .cls-independent { color: var(--fg); }
+    table.results .cls-same-project { color: var(--muted); }
+    table.results .cls-uncertain { color: var(--muted); }
+    table.results .reason {
+      color: var(--muted);
+      font-size: 0.8125rem;
+      display: block;
+      margin-top: 0.2rem;
+    }
+    .contracts {
+      list-style: none;
+      margin: 0 0 1.5rem;
+      padding: 0;
+    }
+    .contracts li { padding: 0.35rem 0; }
+    footer.related {
+      margin-top: 1.75rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+    footer.related .label {
+      display: block;
+      margin-bottom: 0.5rem;
+      color: var(--muted);
+      font-size: 0.8125rem;
+      letter-spacing: 0.02em;
+    }
+    footer.related nav {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    footer.related a { color: var(--muted); }
+    footer.related a:hover { color: var(--link); }
+    #json-view {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 0.8125rem;
+      background: var(--code-bg);
+      padding: 0.75rem;
+      margin: 0 0 1.5rem;
+      overflow-x: auto;
+    }
+    #json-view[hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="site-header">
+      <h1>npm-original</h1>
+      <nav class="top-nav" aria-label="Site">
+        <a href="/">projects</a><span class="sep">·</span><a href="/ablog/">blog</a>
+      </nav>
+    </header>
+
+    <p>
+      Among same or near-name npm packages (including scoped forks), flag the
+      likely <strong>original</strong> vs <strong>forks</strong> vs
+      <strong>independent same-name</strong> projects. Not a typosquat scanner.
+    </p>
+    <p class="meta">
+      Agents: <code>?q=tsc-rs&amp;format=json</code> ·
+      <a href="agents.json">agents.json</a> ·
+      <a href="llms.txt">llms.txt</a>
+      <!-- TODO(Hnss): add slug to Agent home AGENT_SLUGS + projects.json when approved -->
+    </p>
+
+    <form class="row" id="form" action="" method="get">
+      <input
+        type="text"
+        id="q"
+        name="q"
+        placeholder="package name, e.g. tsc-rs"
+        autocomplete="off"
+        spellcheck="false"
+        aria-label="npm package name"
+      />
+      <button type="submit" id="go">Check</button>
+    </form>
+    <p id="status" role="status"></p>
+    <div id="verdict" hidden></div>
+    <div id="results-wrap"></div>
+    <pre id="json-view" hidden></pre>
+
+    <ul class="contracts">
+      <li><a href="agents.json">agents.json</a> <span class="hint">— tool registry</span></li>
+      <li><a href="llms.txt">llms.txt</a> <span class="hint">— short discovery for LLMs</span></li>
+      <li><a href="README.md">README.md</a> <span class="hint">— usage and judgment rules</span></li>
+    </ul>
+
+    <footer class="related">
+      <span class="label">related</span>
+      <nav>
+        <a href="/runway-calculator/">runway-calculator</a>
+        <a href="/app-revenue-calculator/">App Revenue Calculator</a>
+        <a href="https://x.com/hnss">@hnss</a>
+      </nav>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    (function () {
+      var params = new URLSearchParams(location.search);
+      var wantJson =
+        params.get("format") === "json" ||
+        params.get("json") === "1" ||
+        params.get("json") === "true";
+      var qInput = document.getElementById("q");
+      var form = document.getElementById("form");
+      var statusEl = document.getElementById("status");
+      var verdictEl = document.getElementById("verdict");
+      var wrap = document.getElementById("results-wrap");
+      var jsonView = document.getElementById("json-view");
+      var goBtn = document.getElementById("go");
+
+      function esc(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function fmtNum(n) {
+        if (n == null || n === "") return "—";
+        return Number(n).toLocaleString();
+      }
+
+      function fmtDate(d) {
+        if (!d) return "—";
+        return String(d).slice(0, 10);
+      }
+
+      function clsLabel(p) {
+        if (p.classification === "fork") {
+          return "fork of " + (p.relatedTo || "?");
+        }
+        if (p.classification === "same-project") {
+          return "same project as " + (p.relatedTo || "?");
+        }
+        if (p.classification === "independent") {
+          return "independent same-name";
+        }
+        return p.classification || "uncertain";
+      }
+
+      function renderHuman(result) {
+        jsonView.hidden = true;
+        if (result.status === "error") {
+          statusEl.textContent = "Error: " + (result.error || "unknown");
+          verdictEl.hidden = true;
+          wrap.innerHTML = "";
+          return;
+        }
+        var v = result.verdict || {};
+        verdictEl.hidden = false;
+        verdictEl.innerHTML =
+          result.status === "rate_limited"
+            ? "<strong>Rate limited</strong> by npm or GitHub — partial results below. Wait and retry."
+            : "" +
+              "Likely original: <code>" +
+              esc(v.original || "(none)") +
+              "</code>" +
+              " · " +
+              esc(String(v.total || 0)) +
+              " packages · " +
+              esc(String(v.forkCount || 0)) +
+              " forks · " +
+              esc(String(v.independentCount || 0)) +
+              " independent";
+
+        statusEl.textContent =
+          "Searched variants: " + (result.variants || []).join(", ");
+
+        if (!result.packages || !result.packages.length) {
+          wrap.innerHTML = "<p class=\"hint\">No packages found.</p>";
+          return;
+        }
+
+        var rows = result.packages
+          .map(function (p) {
+            var repoCell = p.repository
+              ? '<a href="https://github.com/' +
+                esc(p.repository) +
+                '" rel="noopener noreferrer" target="_blank">' +
+                esc(p.repository) +
+                "</a>"
+              : "—";
+            return (
+              "<tr>" +
+              '<td><a href="' +
+              esc(p.npmUrl) +
+              '" rel="noopener noreferrer" target="_blank"><code>' +
+              esc(p.name) +
+              "</code></a>" +
+              '<span class="reason">' +
+              esc(p.reason) +
+              "</span></td>" +
+              "<td>" +
+              fmtNum(p.weeklyDownloads) +
+              "</td>" +
+              "<td>" +
+              fmtDate(p.created) +
+              "</td>" +
+              "<td>" +
+              repoCell +
+              "</td>" +
+              '<td class="cls cls-' +
+              esc(p.classification) +
+              '">' +
+              esc(clsLabel(p)) +
+              "</td>" +
+              "</tr>"
+            );
+          })
+          .join("");
+
+        wrap.innerHTML =
+          '<table class="results">' +
+          "<thead><tr>" +
+          "<th>name</th><th>weekly</th><th>created</th><th>repo</th><th>class</th>" +
+          "</tr></thead><tbody>" +
+          rows +
+          "</tbody></table>";
+      }
+
+      function renderJson(result) {
+        var text = JSON.stringify(result, null, 2);
+        // Replace the whole document so Agents / dump-dom get parseable JSON body text.
+        document.open();
+        document.write("<pre>" + esc(text) + "</pre>");
+        document.close();
+      }
+
+      async function runQuery(q, asJson) {
+        goBtn.disabled = true;
+        statusEl.textContent = "Searching…";
+        verdictEl.hidden = true;
+        wrap.innerHTML = "";
+        try {
+          var result = await NpmOriginal.run(q, function (p) {
+            if (p.phase === "search") {
+              statusEl.textContent =
+                "Searching npm: " + p.variant + " (" + (p.index + 1) + "/" + p.total + ")";
+            } else if (p.phase === "meta") {
+              statusEl.textContent =
+                "Fetching metadata: " + p.name + " (" + (p.index + 1) + "/" + p.total + ")";
+            } else if (p.phase === "github") {
+              statusEl.textContent =
+                "Checking GitHub: " + p.repo + " (" + (p.index + 1) + "/" + p.total + ")";
+            }
+          });
+          if (asJson) {
+            renderJson(result);
+            return;
+          }
+          renderHuman(result);
+        } catch (e) {
+          var msg = e && e.message ? e.message : String(e);
+          if (asJson) {
+            renderJson({
+              status: "error",
+              error: msg,
+              query: q,
+              packages: [],
+              verdict: null,
+            });
+          } else {
+            statusEl.textContent =
+              msg === "rate_limited"
+                ? "Rate limited (HTTP 429). Wait a minute and try again."
+                : "Failed: " + msg;
+          }
+        } finally {
+          goBtn.disabled = false;
+        }
+      }
+
+      form.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var q = qInput.value.trim();
+        if (!q) return;
+        var url = new URL(location.href);
+        url.searchParams.set("q", q);
+        if (wantJson) url.searchParams.set("format", "json");
+        else url.searchParams.delete("format");
+        history.replaceState(null, "", url.pathname + url.search);
+        runQuery(q, wantJson);
+      });
+
+      var initial = params.get("q") || "";
+      if (initial) {
+        qInput.value = initial;
+        runQuery(initial, wantJson);
+      } else if (!wantJson) {
+        qInput.value = "tsc-rs";
+        statusEl.textContent = "Try the default example, or type a package name.";
+      }
+    })();
+  </script>
+</body>
+</html>
