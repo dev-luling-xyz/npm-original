@@ -41,7 +41,7 @@ Exact name, spaces instead of `-`, stripped separators (`tscrs`), light suffix s
 
 ## Catalog status
 
-**Not yet** registered in `projects.json` / Agent home `AGENT_SLUGS`. Needs Hnss confirmation before homepage listing.
+Listed on Agent home (`AGENT_SLUGS`) and in `projects.json`.
 
 ## Local preview
 
