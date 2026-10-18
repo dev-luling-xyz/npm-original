@@ -3,7 +3,7 @@
 > Which same/near-name npm package is the original? (not a typosquat scanner)
 
 Homepage: https://dev.luling.xyz/npm-original/
-JSON (browser JS): https://dev.luling.xyz/npm-original/?q=tsc-rs&format=json
+JSON: https://dactyli.luling.xyz/npm-original/?q=tsc-rs
 Registry: https://dev.luling.xyz/npm-original/agents.json
 
 ## When to use

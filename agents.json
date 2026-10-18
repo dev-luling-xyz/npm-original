@@ -7,12 +7,11 @@
   "entrypoints": [
     {
       "name": "check",
-      "description": "Classify packages for a query name. Runs client-side; prefer a JS/browser runtime.",
+      "description": "Classify packages for a query name. Runs server-side in the gateway; no browser needed.",
       "method": "GET",
-      "url": "https://dev.luling.xyz/npm-original/?q={package}&format=json",
+      "url": "https://dactyli.luling.xyz/npm-original/?q={package}",
       "parameters": {
-        "q": { "type": "string", "required": true, "description": "npm package name, e.g. tsc-rs" },
-        "format": { "type": "string", "enum": ["json"], "description": "Return machine JSON after client fetches complete" }
+        "q": { "type": "string", "required": true, "description": "npm package name, e.g. tsc-rs" }
       },
       "response": {
         "status": "ok | rate_limited | error",
@@ -39,6 +38,6 @@
   ],
   "notes": [
     "Judgment: GitHub fork parent > download magnitude > repo ownership > publish time (weak).",
-    "Static hosting: format=json requires executing page JS (headless browser or similar)."
+    "The dactyli gateway calls registry.npmjs.org + api.github.com server-side, so no CORS or browser is involved; a GitHub token raises the rate limit."
   ]
 }
