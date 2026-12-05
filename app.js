@@ -9,7 +9,13 @@
   var NPM_REG = "https://registry.npmjs.org/";
   var GH_API = "https://api.github.com/repos/";
   var GH_CACHE_KEY = "npm-original:gh:v1:";
+  var GH_TOKEN = null;
   var MAX_GH = 8;
+
+  /** Optional: server-side callers pass a token to raise GitHub's anonymous rate limit. */
+  function setGithubToken(token) {
+    GH_TOKEN = token || null;
+  }
   var SEARCH_SIZE = 25;
 
   function sleep(ms) {
@@ -197,8 +203,10 @@
     var cached = ghCacheGet(full);
     if (cached) return cached;
     try {
+      var ghHeaders = { Accept: "application/vnd.github+json" };
+      if (GH_TOKEN) ghHeaders.Authorization = "Bearer " + GH_TOKEN;
       var data = await fetchJson(GH_API + owner + "/" + repo, {
-        headers: { Accept: "application/vnd.github+json" },
+        headers: ghHeaders,
       });
       var info = {
         full: full,
@@ -657,6 +665,7 @@
     parseGithubRepo: parseGithubRepo,
     namesSimilar: namesSimilar,
     normalizeQuery: normalizeQuery,
+    setGithubToken: setGithubToken,
   };
 
   root.NpmOriginal = api;

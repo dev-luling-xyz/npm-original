@@ -2,7 +2,10 @@
 
 Find the **likely original** npm package among same or near-name results (including scoped forks).
 
-This is **not** a typosquat / spelling-fuzz scanner. Competitors answer “was this name misspelled?” — this tool answers Theo’s question: **among same/near-name packages, which is the original?**
+This is **not** a typosquat / spelling-fuzz scanner. Competitors answer “was this name misspelled?” — this tool answers: **among same/near-name packages, which is the original?**
+
+- Source: https://github.com/dev-luling-xyz/npm-original
+- Registry: [`agents.json`](./agents.json) · [`llms.txt`](./llms.txt)
 
 ## Human UI
 
@@ -13,12 +16,10 @@ Columns: name, weekly downloads, created, GitHub repo, classification, short rea
 ## Agent / JSON
 
 ```
-GET /npm-original/?q=tsc-rs&format=json
+GET https://dev.luling.xyz/api/npm-original?q=tsc-rs
 ```
 
-Also accepts `json=1`. Runs in the browser (static page). The page replaces itself with a JSON document after fetches complete. Pure `curl` of the HTML shell will **not** execute the logic — use a JS runtime or headless browser.
-
-Machine contracts: `agents.json`, `llms.txt`.
+Server-side, so no CORS and no browser needed. The page keeps `?q=…&format=json` for a browser-rendered JSON document; both paths load [`app.js`](./app.js).
 
 ## Judgment order
 
@@ -33,21 +34,16 @@ Machine contracts: `agents.json`, `llms.txt`.
 
 Exact name, spaces instead of `-`, stripped separators (`tscrs`), light suffix stripping (`-rs` / `-rust`), then npm search for each. Deduped by package name.
 
-## APIs (browser, CORS OK)
+## Upstream APIs
 
 - `https://registry.npmjs.org/-/v1/search?text=…&size=25`
 - `https://registry.npmjs.org/<pkg>` for `time.created`
-- `https://api.github.com/repos/{owner}/{repo}` for fork/parent (sessionStorage cache; max 8 repos per query; unauth 60/hr)
+- `https://api.github.com/repos/{owner}/{repo}` for fork/parent (sessionStorage cache in the browser; the Worker uses `GITHUB_TOKEN` when set)
 
-## Catalog status
-
-Listed on Agent home (`AGENT_SLUGS`) and in `projects.json`.
-
-## Local preview
+## Local
 
 ```bash
-cd /workspace/dev.luling.xyz/public
-python3 -m http.server 8765
-# open http://127.0.0.1:8765/npm-original/?q=tsc-rs
-# JSON:  http://127.0.0.1:8765/npm-original/?q=tsc-rs&format=json
+npm run dev   # from the repo root
+# http://localhost:8787/npm-original/?q=tsc-rs
+# http://localhost:8787/api/npm-original?q=tsc-rs
 ```
